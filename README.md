@@ -1,100 +1,273 @@
-python main.py# Interactive Processor Datapath Simulator and Control Signal Generator
+<div align="center">
 
-A desktop application (Python + Tkinter/ttkbootstrap) that visually simulates
-the execution of simplified CPU instructions on a MIPS-inspired single-cycle
-datapath, generating live control signals, register/memory updates, and a
-step-by-step execution log. Built for computer organization & architecture
-(COA) coursework and final-year engineering demonstrations.
+# Interactive Processor Datapath Simulator
 
-## Features
+### A visual CPU datapath simulator and control signal generator for COA learning.
 
-- **Modern themed UI** (ttkbootstrap) with a Light/Dark mode toggle.
-- **Left panel** — instruction editor, Execute / Step / Reset / Load Sample
-  Program buttons, and an animation-speed slider.
-- **Center panel** — an interactive Canvas datapath diagram (PC, Instruction
-  Memory, Control Unit, Register File, ALU, Data Memory, Sign Extend, Shift
-  Left, MUXes, Adders, Write Back) with green "glow" highlighting of active
-  components and animated pulse dots showing data movement along wires. Its
-  **Fullscreen** button opens a live execution view of the entire datapath;
-  press `Esc` to return.
-- **Presentation workflow view** — the datapath is arranged as a clear
-  left-to-right Fetch → Decode → Execute → Memory → Write Back story, with a
-  stage progress bar, decode split/merge flow, memory bypass, PC loop-back,
-  current-instruction fields, ALU activity, and smooth 60 FPS data pulses.
-- **Right panel** — live, editable Register File (R0–R31) and Data Memory
-  views (double-click any value to edit it), plus a running statistics tab.
-- **Bottom panel** — scrolling execution log, instruction decode view
-  (opcode, instruction type, binary encoding, clock cycle, pipeline stage),
-  with one-click export of the full log to a `.txt` file.
-- **Control Signals panel** — RegWrite, MemRead, MemWrite, ALUSrc,
-  MemtoReg, Branch, Jump, and ALUOp, recomputed automatically per
-  instruction.
-- **Supported instructions:** `ADD SUB AND OR XOR SLT LW SW BEQ BNE J`
-- Keyboard shortcuts: `Ctrl+Enter` Execute, `F10` Step, `Ctrl+R` Reset,
-  `Ctrl+L` Load Sample, `Ctrl+E` Export Log, `F11` Fullscreen Datapath.
-- Tooltips on every major control.
+<br/>
 
-## Instruction syntax
+![Status](https://img.shields.io/badge/STATUS-READY-10b981?style=for-the-badge&labelColor=0f172a)
+![Python](https://img.shields.io/badge/PYTHON-3.x-3776AB?style=for-the-badge&logo=python&logoColor=white&labelColor=0f172a)
+![GUI](https://img.shields.io/badge/GUI-TKINTER%20%2B%20TTKBOOTSTRAP-2563eb?style=for-the-badge&labelColor=0f172a)
+![Architecture](https://img.shields.io/badge/ARCHITECTURE-MVC-f59e0b?style=for-the-badge&labelColor=0f172a)
 
-```
-ADD Rd,Rs,Rt        # Rd = Rs + Rt
-SUB Rd,Rs,Rt        # Rd = Rs - Rt
-AND Rd,Rs,Rt
-OR  Rd,Rs,Rt
-XOR Rd,Rs,Rt
-SLT Rd,Rs,Rt        # Rd = (Rs < Rt) ? 1 : 0
+<br/>
+
+> A desktop simulator that shows how simplified MIPS-style instructions move through a single-cycle processor datapath.
+> It combines instruction decoding, live control signal generation, register and memory updates, datapath highlighting,
+> animated data movement, and step-by-step execution logs in one interactive application.
+
+<br/>
+
+</div>
+
+---
+
+## What Is This?
+
+This project is an **Interactive Processor Datapath Simulator and Control Signal Generator** built with **Python, Tkinter, and ttkbootstrap**.
+
+It is designed for **Computer Organization and Architecture (COA)** students, lab demonstrations, and academic project presentations. Instead of only showing final register values, the simulator visualizes the full instruction journey:
+
+- **Fetch** the instruction from instruction memory.
+- **Decode** opcode, registers, immediates, and instruction type.
+- **Execute** ALU operations and branch comparisons.
+- **Access Memory** for load and store instructions.
+- **Write Back** results into the register file.
+- **Generate Control Signals** automatically for every supported instruction.
+
+---
+
+## Key Features
+
+| Feature | Description |
+|---|---|
+| Visual Datapath | Interactive canvas showing PC, instruction memory, control unit, register file, ALU, data memory, multiplexers, adders, sign extend, and write-back path. |
+| Step Execution | Run one instruction stage at a time to understand how data flows through the processor. |
+| Full Program Run | Execute a complete assembly program with automatic UI updates. |
+| Live Control Signals | Displays `RegWrite`, `MemRead`, `MemWrite`, `ALUSrc`, `MemtoReg`, `Branch`, `Jump`, and `ALUOp`. |
+| Register File Viewer | View and edit registers `R0` to `R31` directly from the GUI. |
+| Data Memory Viewer | Inspect and edit memory values while testing load/store behavior. |
+| Animated Data Flow | Active datapath components glow and animated pulse dots show movement along wires. |
+| Execution Log | Tracks each instruction, stage, result, and control behavior. |
+| Export Log | Save the full execution log as a `.txt` file. |
+| Presentation Mode | Fullscreen datapath view for demos and classroom explanations. |
+| Theme Support | Switch between light and dark UI themes. |
+
+---
+
+## Supported Instructions
+
+The simulator supports a simplified MIPS-inspired instruction set:
+
+| Type | Instructions |
+|---|---|
+| R-Type | `ADD`, `SUB`, `AND`, `OR`, `XOR`, `SLT` |
+| Memory | `LW`, `SW` |
+| Branch | `BEQ`, `BNE` |
+| Jump | `J` |
+
+### Instruction Syntax
+
+```asm
+ADD Rd,Rs,Rt         # Rd = Rs + Rt
+SUB Rd,Rs,Rt         # Rd = Rs - Rt
+AND Rd,Rs,Rt         # Rd = Rs & Rt
+OR  Rd,Rs,Rt         # Rd = Rs | Rt
+XOR Rd,Rs,Rt         # Rd = Rs ^ Rt
+SLT Rd,Rs,Rt         # Rd = 1 if Rs < Rt else 0
+
 LW  Rt,offset(Rs)    # Rt = Memory[Rs + offset]
 SW  Rt,offset(Rs)    # Memory[Rs + offset] = Rt
+
 BEQ Rs,Rt,offset     # if Rs == Rt: PC = PC + 1 + offset
 BNE Rs,Rt,offset     # if Rs != Rt: PC = PC + 1 + offset
-J   target           # PC = target (absolute instruction index)
+J   target           # PC = target instruction index
 ```
 
-## Getting started
+---
+
+## Architecture
+
+The codebase follows a clean **Model-View-Controller style** structure.
+
+### Model
+
+Core processor logic with no GUI dependency:
+
+- `alu.py` - arithmetic and logical operations
+- `registers.py` - 32-register register file
+- `memory.py` - sparse word-addressed data memory
+- `control_unit.py` - control signal generation
+- `decoder.py` - assembly parser and binary encoder
+- `processor.py` - connects ALU, registers, memory, decoder, and control unit
+- `simulator.py` - program loading, stepping, execution flow, and logging
+
+### View and Controller
+
+GUI and user interaction:
+
+- `gui.py` - application window, panels, controls, shortcuts, and event handlers
+- `datapath.py` - canvas-based datapath drawing, highlighting, and animation
+- `main.py` - application entry point
+
+---
+
+## Project Structure
+
+```text
+interactive-processor-datapath-simulator/
+|-- main.py              # Entry point
+|-- gui.py               # Tkinter/ttkbootstrap GUI and controller logic
+|-- datapath.py          # Visual datapath canvas and animations
+|-- simulator.py         # Program execution orchestration
+|-- processor.py         # Processor model
+|-- decoder.py           # Instruction parser and binary encoder
+|-- control_unit.py      # Control signal generation
+|-- alu.py               # ALU implementation
+|-- registers.py         # Register file
+|-- memory.py            # Data memory
+|-- constants.py         # Shared constants, colors, opcodes, and defaults
+|-- assets/              # Optional project assets
+`-- README.md
+```
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- Python 3.x
+- `pip`
+- Tkinter support enabled in your Python installation
+
+### Installation
 
 ```bash
 pip install ttkbootstrap
+```
+
+### Run Locally
+
+```bash
 python main.py
 ```
 
-## Project structure
+The simulator will open as a desktop GUI application.
 
-```
-project/
-├── main.py            # Entry point
-├── gui.py              # ttkbootstrap View/Controller (all panels & wiring)
-├── processor.py         # Processor model: ties ALU/Registers/Memory/Control together
-├── alu.py                # ALU unit
-├── registers.py          # RegisterFile (R0-R31)
-├── memory.py              # Sparse word-addressed Data Memory
-├── control_unit.py         # Control signal generation table
-├── decoder.py                # Assembly-text -> Instruction parser + binary encoder
-├── datapath.py                # Canvas-based datapath diagram + glow/pulse animation
-├── simulator.py                # Program loader, step/run-all orchestration, log export
-├── constants.py                 # Shared configuration: opcodes, colors, layout, defaults
-├── assets/                       # (reserved for icons/images)
-└── README.md
+---
+
+## Example Program
+
+```asm
+ADD R1,R2,R3
+SUB R4,R3,R2
+LW R5,100(R0)
+SW R1,104(R0)
+BEQ R1,R4,2
+J 0
 ```
 
-## Architecture notes (MVC)
+With the default register state:
 
-- **Model:** `alu.py`, `registers.py`, `memory.py`, `control_unit.py`,
-  `decoder.py`, `processor.py`, `simulator.py` — no Tkinter imports, fully
-  unit-testable in isolation.
-- **View:** `datapath.py` (canvas rendering) and the widget-building parts
-  of `gui.py`.
-- **Controller:** the action handlers in `gui.py` (`on_execute`, `on_step`,
-  `on_reset`, editing callbacks) which translate user interaction into
-  Model calls and drive the View's animation.
+```text
+R0 = 0
+R2 = 10
+R3 = 20
+```
 
-## Default state
+`ADD R1,R2,R3` executes as:
 
-- Registers: `R0=0, R1=0, R2=10, R3=20`, all others `0`.
-- Data Memory: `100:25, 104:60, 108:80, 112:45`.
+```text
+Fetch -> Decode -> Execute -> Memory -> Write Back
+R1 = R2 + R3
+R1 = 10 + 20
+R1 = 30
+```
 
-## Example
+Generated control signals:
 
-`ADD R1,R2,R3` with the defaults above executes as:
-Fetch → Decode (reads R2=10, R3=20) → Execute (ALU: 10+20=30) → Memory
-(skipped) → Writeback (`R1 = 30`), with control signals
-`RegWrite=1, MemRead=0, MemWrite=0, ALUSrc=0, MemtoReg=0, Branch=0, Jump=0, ALUOp=ADD`.
+```text
+RegWrite = 1
+MemRead  = 0
+MemWrite = 0
+ALUSrc   = 0
+MemtoReg = 0
+Branch   = 0
+Jump     = 0
+ALUOp    = ADD
+```
+
+---
+
+## Keyboard Shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl + Enter` | Execute program |
+| `F10` | Step instruction |
+| `Ctrl + R` | Reset simulator |
+| `Ctrl + L` | Load sample program |
+| `Ctrl + E` | Export execution log |
+| `F11` | Open fullscreen datapath |
+| `Esc` | Exit fullscreen datapath |
+
+---
+
+## Default Simulator State
+
+### Registers
+
+```text
+R0 = 0
+R1 = 0
+R2 = 10
+R3 = 20
+All other registers = 0
+```
+
+### Data Memory
+
+```text
+Memory[100] = 25
+Memory[104] = 60
+Memory[108] = 80
+Memory[112] = 45
+```
+
+---
+
+## Why This Project Is Useful
+
+This simulator helps students connect textbook diagrams with actual instruction behavior. It is especially useful for:
+
+- Understanding single-cycle datapath execution
+- Learning how control signals change per instruction
+- Demonstrating R-type, memory, branch, and jump instructions
+- Explaining register file and memory updates visually
+- Building confidence before studying pipelining or advanced CPU design
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Language | Python |
+| GUI Toolkit | Tkinter |
+| Styling | ttkbootstrap |
+| Visualization | Tkinter Canvas |
+| Architecture | MVC-inspired modular design |
+
+---
+
+<div align="center">
+
+**Interactive Processor Datapath Simulator**
+
+*Built for learning, debugging, and demonstrating CPU datapath execution.*
+
+Python | Tkinter | ttkbootstrap | Computer Organization and Architecture
+
+</div>
